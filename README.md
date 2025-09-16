@@ -64,7 +64,15 @@ POSTGREST_HEADER_ROLE=api_user
 ### Running the Server
 
 ```bash
-python postgrest_mcp_server.py
+fastmcp run run_server.py --transport http
+or
+python run_server.py --transport http
+```
+
+### Running MCP Inspector
+
+```bash
+npx @modelcontextprotocol/inspector --config ./config.json --server postgrest-mcp-server
 ```
 
 ### Available Tools

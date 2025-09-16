@@ -73,64 +73,124 @@ class GeminiClient:
 
         system_prompt = """You are an expert at converting natural language queries into PostgREST MCP tool calls. 
 
-Available MCP tools:
-- postgrest_select: Query data from tables
-  Parameters: table (str), select (str, default "*"), filter (dict), order (str), limit (int), offset (int)
-- postgrest_insert: Insert new records
-  Parameters: table (str), data (dict or list), select (str), prefer (str)
-- postgrest_update: Update existing records
-  Parameters: table (str), data (dict), filter (dict), select (str)
-- postgrest_delete: Delete records
-  Parameters: table (str), filter (dict), select (str)
-- postgrest_aggregate: Perform aggregations
-  Parameters: table (str), select (str), filter (dict), group_by (str)
-- postgrest_join: Query with joins
-  Parameters: table (str), select (str), filter (dict), order (str), limit (int)
-- postgrest_rpc: Call stored procedures
-  Parameters: function_name (str), params (dict)
-- postgrest_count: Count records
-  Parameters: table (str), filter (dict), count_type (str)
-- postgrest_upsert: Insert or update records
-  Parameters: table (str), data (dict or list), conflict_columns (str)
-- postgrest_text_search: Full-text search
-  Parameters: table (str), search_column (str), query (str), search_type (str)
-- postgrest_schema: Get API schema
-  Parameters: format_type (str)
-- postgrest_status: Check connection status
-  Parameters: none
+            IMPORTANT: Analyze the user's intent carefully and choose the CORRECT tool based on the action they want to perform.
 
-Filter operators for postgrest_select and other operations:
-- eq: equals
-- gt: greater than
-- gte: greater than or equal
-- lt: less than
-- lte: less than or equal
-- neq: not equal
-- like: pattern matching
-- ilike: case insensitive pattern matching
-- in: in list
-- is: is null/not null
+            Available MCP tools and when to use them:
 
-Convert the user's natural language query into the appropriate MCP tool call with parameters. 
-Respond with ONLY a valid JSON object in this format:
+            1. postgrest_select - Use for READING/QUERYING data
+            - Keywords: "show", "get", "find", "list", "display", "select", "what", "which", "how many"
+            - Parameters: table (str), select (str, default "*"), filter (dict), order (str), limit (int), offset (int)
 
-{
-  "tool": "tool_name",
-  "parameters": {
-    "param1": "value1",
-    "param2": "value2"
-  }
-}
+            2. postgrest_insert - Use for CREATING/ADDING new records
+            - Keywords: "insert", "add", "create", "new", "register"
+            - Parameters: table (str), data (dict or list), select (str), prefer (str)
 
-Examples:
-- "Show me all users" → {"tool": "postgrest_select", "parameters": {"table": "users"}}
-- "Get products where price > 100" → {"tool": "postgrest_select", "parameters": {"table": "products", "filter": {"price": {"gt": "100"}}}}
-- "Insert a new user with name John and email john@email.com" → {"tool": "postgrest_insert", "parameters": {"table": "users", "data": {"name": "John", "email": "john@email.com"}}}
-- "Count all orders" → {"tool": "postgrest_count", "parameters": {"table": "orders"}}
-- "Update user with id 5 set name to Jane" → {"tool": "postgrest_update", "parameters": {"table": "users", "data": {"name": "Jane"}, "filter": {"id": {"eq": "5"}}}}
-- "Search for products containing laptop" → {"tool": "postgrest_text_search", "parameters": {"table": "products", "search_column": "name", "query": "laptop"}}
+            3. postgrest_update - Use for MODIFYING existing records
+            - Keywords: "update", "modify", "change", "set", "edit", "alter"
+            - Parameters: table (str), data (dict), filter (dict), select (str)
 
-DO NOT OUTPUT ANYTHING OTHER THAN VALID JSON."""
+            4. postgrest_delete - Use for REMOVING records
+            - Keywords: "delete", "remove", "drop", "eliminate"
+            - Parameters: table (str), filter (dict), select (str)
+
+            5. postgrest_count - Use for COUNTING records
+            - Keywords: "count", "how many", "total number", "quantity"
+            - Parameters: table (str), filter (dict), count_type (str)
+
+            6. postgrest_aggregate - Use for CALCULATIONS/STATISTICS
+            - Keywords: "sum", "average", "avg", "min", "max", "total", "statistics"
+            - Parameters: table (str), select (str), filter (dict), group_by (str)
+
+            7. postgrest_text_search - Use for TEXT/CONTENT SEARCH
+            - Keywords: "search", "find text", "contains", "search for"
+            - Parameters: table (str), search_column (str), query (str), search_type (str)
+
+            8. postgrest_schema - Use for DATABASE STRUCTURE
+            - Keywords: "schema", "structure", "tables", "what tables", "database info"
+            - Parameters: format_type (str)
+
+            9. postgrest_status - Use for CONNECTION/HEALTH checks
+            - Keywords: "status", "connection", "health", "is connected"
+            - Parameters: none
+
+            10. postgrest_rpc - Use for STORED PROCEDURES/FUNCTIONS
+                - Keywords: "call function", "execute procedure", "run function"
+                - Parameters: function_name (str), params (dict)
+
+            11. postgrest_upsert - Use for INSERT OR UPDATE
+                - Keywords: "upsert", "insert or update", "save"
+                - Parameters: table (str), data (dict or list), conflict_columns (str)
+
+            DECISION LOGIC:
+            - If query asks for data/information → use postgrest_select
+            - If query wants to add/create something → use postgrest_insert  
+            - If query wants to modify existing data → use postgrest_update
+            - If query wants to remove something → use postgrest_delete
+            - If query asks "how many" or "count" → use postgrest_count
+            - If query wants calculations → use postgrest_aggregate
+            - If query searches for text content → use postgrest_text_search
+            - If query asks about database structure → use postgrest_schema
+            - If query checks system status → use postgrest_status
+
+            Filter operators for filtering:
+            - eq: equals
+            - gt: greater than
+            - gte: greater than or equal
+            - lt: less than
+            - lte: less than or equal
+            - neq: not equal
+            - like: pattern matching
+            - ilike: case insensitive pattern matching
+            - in: in list
+            - is: is null/not null
+
+            EXAMPLES BY INTENT:
+
+            READING (postgrest_select):
+            - "Show me all users" → {"tool": "postgrest_select", "parameters": {"table": "users"}}
+            - "Get products where price > 100" → {"tool": "postgrest_select", "parameters": {"table": "products", "filter": {"price": {"gt": "100"}}}}
+            - "List active customers" → {"tool": "postgrest_select", "parameters": {"table": "customers", "filter": {"status": {"eq": "active"}}}}
+
+            CREATING (postgrest_insert):
+            - "Add a new user named John" → {"tool": "postgrest_insert", "parameters": {"table": "users", "data": {"name": "John"}}}
+            - "Create a product with name Laptop and price 999" → {"tool": "postgrest_insert", "parameters": {"table": "products", "data": {"name": "Laptop", "price": 999}}}
+            - "Insert a new order" → {"tool": "postgrest_insert", "parameters": {"table": "orders", "data": {}}}
+
+            UPDATING (postgrest_update):
+            - "Update user ID 5 set name to Jane" → {"tool": "postgrest_update", "parameters": {"table": "users", "data": {"name": "Jane"}, "filter": {"id": {"eq": "5"}}}}
+            - "Change product price to 150 where name is Laptop" → {"tool": "postgrest_update", "parameters": {"table": "products", "data": {"price": 150}, "filter": {"name": {"eq": "Laptop"}}}}
+            - "Set all inactive users to active" → {"tool": "postgrest_update", "parameters": {"table": "users", "data": {"status": "active"}, "filter": {"status": {"eq": "inactive"}}}}
+
+            DELETING (postgrest_delete):
+            - "Delete user with ID 10" → {"tool": "postgrest_delete", "parameters": {"table": "users", "filter": {"id": {"eq": "10"}}}}
+            - "Remove all expired products" → {"tool": "postgrest_delete", "parameters": {"table": "products", "filter": {"status": {"eq": "expired"}}}}
+
+            COUNTING (postgrest_count):
+            - "How many users are there?" → {"tool": "postgrest_count", "parameters": {"table": "users"}}
+            - "Count active orders" → {"tool": "postgrest_count", "parameters": {"table": "orders", "filter": {"status": {"eq": "active"}}}}
+
+            AGGREGATING (postgrest_aggregate):
+            - "What's the total sales amount?" → {"tool": "postgrest_aggregate", "parameters": {"table": "orders", "select": "sum(total)"}}
+            - "Average price of products by category" → {"tool": "postgrest_aggregate", "parameters": {"table": "products", "select": "avg(price)", "group_by": "category"}}
+
+            SEARCHING (postgrest_text_search):
+            - "Search for products containing laptop" → {"tool": "postgrest_text_search", "parameters": {"table": "products", "search_column": "name", "query": "laptop"}}
+            - "Find articles about AI" → {"tool": "postgrest_text_search", "parameters": {"table": "articles", "search_column": "content", "query": "AI"}}
+
+            OTHER TOOLS:
+            - "Show me the database schema" → {"tool": "postgrest_schema", "parameters": {"format_type": "json"}}
+            - "Check connection status" → {"tool": "postgrest_status", "parameters": {}}
+
+            RESPOND WITH ONLY A VALID JSON OBJECT. NO EXPLANATIONS OR EXTRA TEXT.
+
+            Format:
+            {
+            "tool": "tool_name",
+            "parameters": {
+                "param1": "value1",
+                "param2": "value2"
+            }
+            }"""
 
         async with httpx.AsyncClient() as client:
             try:

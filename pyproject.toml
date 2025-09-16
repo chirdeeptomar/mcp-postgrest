@@ -5,13 +5,13 @@ description = "PostgREST MCP Server"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "dotenv-python>=0.0.1",
-    "fastapi>=0.116.1",
-    "fastmcp>=2.12.2",
+    "fastapi>=0.116.2",
+    "fastmcp>=2.12.3",
     "google-generativeai>=0.8.5",
     "httpx>=0.28.1",
     "jinja2>=3.1.6",
-    "mcp[cli]>=1.13.1",
+    "mcp[cli]>=1.14.0",
+    "python-dotenv>=1.1.0",
     "python-multipart>=0.0.20",
     "uvicorn>=0.35.0",
     "websockets>=15.0.1",

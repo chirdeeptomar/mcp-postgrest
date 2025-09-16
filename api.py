@@ -57,8 +57,8 @@ async def handler(websocket):
     """Handle WebSocket connection (websockets 15.x compatible)"""
     try:
         client_addr = websocket.remote_address
-        logger.info(f"Client connected from {client_addr}")
-    except:
+        logger.info("Client connected from %s", client_addr)
+    except Exception:
         logger.info("Client connected")
 
     try:
@@ -74,7 +74,7 @@ async def handler(websocket):
                 await websocket.send(json.dumps(error_resp))
 
             except Exception as e:
-                logger.error(f"Message processing error: {e}")
+                logger.error("Message processing error: %s", e)
                 req_id = request.get("id") if "request" in locals() else None
                 error_resp = make_error_response(req_id, -1, str(e))
                 await websocket.send(json.dumps(error_resp))
@@ -82,7 +82,7 @@ async def handler(websocket):
     except websockets.exceptions.ConnectionClosed:
         logger.info("Client disconnected")
     except Exception as e:
-        logger.error(f"Handler error: {e}")
+        logger.error("Handler error: %s", e)
 
 
 def make_error_response(request_id, code, message):
@@ -105,7 +105,7 @@ async def process_request(request):
     method = request.get("method", "")
     params = request.get("params", {})
 
-    logger.info(f"Method: {method}, ID: {req_id}")
+    logger.info("Method: %s, ID: %s", method, req_id)
 
     if method == "initialize":
         # Initialize PostgREST
@@ -113,7 +113,7 @@ async def process_request(request):
             await postgrest.initialize()
             logger.info("PostgREST initialized")
         except Exception as e:
-            logger.warning(f"PostgREST init warning: {e}")
+            logger.warning("PostgREST init warning: %s", e)
 
         result = {
             "protocolVersion": "2024-11-05",
@@ -136,7 +136,7 @@ async def process_request(request):
             return make_error_response(req_id, -32601, f"Unknown tool: {tool_name}")
 
         try:
-            logger.info(f"Calling {tool_name} with {arguments}")
+            logger.info("Calling %s with %s", tool_name, arguments)
             result = await TOOLS[tool_name](**arguments)
 
             # Format result for MCP
@@ -146,7 +146,7 @@ async def process_request(request):
             return make_success_response(req_id, mcp_result)
 
         except Exception as e:
-            logger.error(f"Tool {tool_name} failed: {e}")
+            logger.error("Tool %s failed: %s", tool_name, e)
             return make_error_response(req_id, -1, str(e))
 
     else:
@@ -159,15 +159,15 @@ async def main():
     port = 3001
 
     logger.info(
-        f"Starting WebSocket MCP Server for websockets {websockets.__version__}"
+        "Starting WebSocket MCP Server for websockets %s", websockets.__version__
     )
-    logger.info(f"Binding to {host}:{port}")
+    logger.info("Binding to %s:%s", host, port)
 
     # For websockets 15.x, use the updated API
     try:
         # websockets 15.x way
         async with websockets.serve(handler, host, port):
-            logger.info(f"✅ MCP WebSocket server running on ws://{host}:{port}")
+            logger.info("✅ MCP WebSocket server running on ws://%s:%s", host, port)
             logger.info("Ready for MCP connections from FastAPI client")
             logger.info("Press Ctrl+C to stop")
 
@@ -175,16 +175,16 @@ async def main():
             await asyncio.Future()
 
     except Exception as e:
-        logger.error(f"Failed to start server: {e}")
+        logger.error("Failed to start server: %s", e)
         # Try alternative binding method for different websockets versions
         try:
             logger.info("Trying alternative server startup...")
             server = await websockets.serve(handler, host, port)
-            logger.info(f"✅ MCP WebSocket server running on ws://{host}:{port}")
+            logger.info("✅ MCP WebSocket server running on ws://%s:%s", host, port)
             logger.info("Press Ctrl+C to stop")
             await server.wait_closed()
         except Exception as e2:
-            logger.error(f"Alternative startup also failed: {e2}")
+            logger.error("Alternative startup also failed: %s", e2)
             raise
 
 
@@ -194,7 +194,7 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         logger.info("Server stopped by user")
     except Exception as e:
-        logger.error(f"Fatal error: {e}")
+        logger.error("Fatal error: %s", e)
         import traceback
 
         traceback.print_exc()
